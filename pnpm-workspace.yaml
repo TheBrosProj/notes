@@ -14,3 +14,9 @@ minimumReleaseAgeExclude:
   - "@tanstack/query-core@5.108.8"
   - "@tanstack/react-query@5.108.8"
   - lucide-react@1.94.0
+
+# Remove once prisma drops the exact effect 3.20.0 pin in @prisma/config (GHSA ReDoS in effect <=3.22.0).
+# Remove once vinext/@vercel/og ships satori that no longer pins fflate 0.7.3 (GHSA infinite loop <0.7.5).
+overrides:
+  effect: ">=3.22.1 <4"
+  fflate: ">=0.7.5 <0.8"
