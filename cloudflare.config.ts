@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
       },
       env: {
         ASSETS: bindings.assets(),
+        // Query caching is disabled on this Hyperdrive configuration.
         HYPERDRIVE: bindings.hyperdrive({
           id: "438cf151cea04a84b3b5d1e6af04a2fa",
           dev: {
@@ -26,6 +27,14 @@ export default defineConfig(({ mode }) => {
           },
         }),
         OPENAI_API_KEY: bindings.secret(),
+        AI_RATE_LIMITER: bindings.rateLimit({
+          namespace: "2001",
+          simple: { limit: 10, period: 60 },
+        }),
+        // Test-only auth bypass; only emitted when explicitly building for E2E.
+        ...(process.env.E2E_MOCK_AUTH === "1"
+          ? { E2E_MOCK_AUTH: bindings.text("1") }
+          : {}),
       },
     }),
   };

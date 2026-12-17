@@ -8,27 +8,95 @@ datasource db {
   provider = "postgresql"
 }
 
-model todos {
-  id      Int     @id @default(autoincrement())
-  user_id String
-  details String?
-  state   String?
-  users   users   @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+model User {
+  id            String         @id
+  email         String
+  name          String?
+  blocklist     String[]       @default([])
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tasks         Task[]
+  projects      Project[]
+  notes         Note[]
+  focusSessions FocusSession[]
+
+  @@map("users")
 }
 
-model users {
-  user_id     String    @id
-  email       String
-  last_online DateTime? @db.Timestamptz(6)
-  blocklist   String[]
-  notes       notes[]
-  todos       todos[]
+model Project {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  color     String   @default("#dc2626")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("projects")
 }
 
-model notes {
-  id      Int     @id @default(autoincrement())
-  user_id String
-  details String?
-  src     String?
-  users   users   @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+model Task {
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  projectId     String?        @map("project_id")
+  title         String
+  notes         String?
+  priority      String         @default("medium")
+  tags          String[]       @default([])
+  dueDate       DateTime?      @map("due_date") @db.Timestamptz(6)
+  completedAt   DateTime?      @map("completed_at") @db.Timestamptz(6)
+  position      Float          @default(0)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  subtasks      Subtask[]
+  focusSessions FocusSession[]
+
+  @@index([userId, completedAt, dueDate])
+  @@index([projectId])
+  @@map("tasks")
+}
+
+model Subtask {
+  id       String  @id @default(uuid())
+  taskId   String  @map("task_id")
+  title    String
+  done     Boolean @default(false)
+  position Int     @default(0)
+  task     Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("subtasks")
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String   @default("Untitled note")
+  content   String   @default("")
+  source    String?
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, pinned, updatedAt])
+  @@map("notes")
+}
+
+model FocusSession {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  taskId          String?  @map("task_id")
+  mode            String
+  durationMinutes Int      @map("duration_minutes")
+  completedAt     DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task            Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, completedAt])
+  @@map("focus_sessions")
 }

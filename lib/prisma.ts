@@ -4,6 +4,7 @@ import { PrismaClient } from "./generated/prisma/client";
 
 /**
  * Create a Prisma client for a single request, backed by the Hyperdrive binding.
+ * Hyperdrive query caching is disabled on the Cloudflare Hyperdrive configuration.
  * Call `await prisma.$disconnect()` when the request finishes.
  */
 export function getPrisma() {
@@ -13,23 +14,21 @@ export function getPrisma() {
   return new PrismaClient({ adapter });
 }
 
-export const createUser = async (
-  prisma: PrismaClient,
-  email: string,
-  uid: string
-) => {
-  try {
-    const user = await prisma.users.create({
-      data: {
-        user_id: uid,
-        email: email,
-        last_online: new Date(),
-        blocklist: [],
-      },
-    });
-    return user;
-  } catch (error) {
-    console.error("Error creating user:", error);
-    throw error;
-  }
-};
+export interface TokenUser {
+  sub: string;
+  email?: string;
+  name?: string;
+}
+
+export async function ensureUser(prisma: PrismaClient, tokenUser: TokenUser) {
+  const email = tokenUser.email ?? "";
+  const name = tokenUser.name ?? null;
+  return prisma.user.upsert({
+    where: { id: tokenUser.sub },
+    create: { id: tokenUser.sub, email, name },
+    update: {
+      ...(email ? { email } : {}),
+      ...(name ? { name } : {}),
+    },
+  });
+}

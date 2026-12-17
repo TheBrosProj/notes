@@ -1,62 +1,61 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import { requireFirebaseUser } from "@/lib/api-auth";
-import { getPrisma } from "@/lib/prisma";
+import { HttpError, methodNotAllowed, withAuth } from "@/lib/api-auth";
+import { blocklistSchema } from "@/lib/schemas";
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { auth_id } = req.query;
-  const user = await requireFirebaseUser(req, res, auth_id as string);
-  if (!user) return;
-
-  const prisma = getPrisma();
+function normalizeDomain(raw: string): string | null {
+  let value = raw.trim().toLowerCase();
+  if (!value) return null;
   try {
-    if (req.method === "GET") {
-      const dbUser = await prisma.users.findUnique({
-        where: { user_id: user.sub },
-      });
-      if (!dbUser) {
-        return res.status(404).json({ error: "User not found" });
-      }
-      return res.status(200).json(dbUser.blocklist);
-    }
-
-    if (req.method === "PUT") {
-      const blocklist = req.body?.blocklist;
-      if (!Array.isArray(blocklist) || !blocklist.every((item) => typeof item === "string")) {
-        return res.status(400).json({ error: "blocklist must be an array of strings" });
-      }
-      const updatedUser = await prisma.users.update({
-        where: { user_id: user.sub },
-        data: { blocklist },
-      });
-      return res.status(200).json(updatedUser);
-    }
-
-    if (req.method === "DELETE") {
-      const { item } = req.body ?? {};
-      if (typeof item !== "string") {
-        return res.status(400).json({ error: "item is required" });
-      }
-      const dbUser = await prisma.users.findUnique({
-        where: { user_id: user.sub },
-      });
-      if (!dbUser) {
-        return res.status(404).json({ error: "User not found" });
-      }
-      const updatedBlocklist = dbUser.blocklist.filter((entry) => entry !== item);
-      const updatedUser = await prisma.users.update({
-        where: { user_id: user.sub },
-        data: { blocklist: updatedBlocklist },
-      });
-      return res.status(200).json(updatedUser);
-    }
-
-    return res.status(405).json({ error: "Method not allowed" });
-  } catch (error) {
-    console.error("Error handling blocklist", error);
-    return res.status(500).json({ error: "Internal server error" });
-  } finally {
-    await prisma.$disconnect().catch(() => {});
+    const url = new URL(value.includes("://") ? value : `https://${value}`);
+    value = url.hostname.replace(/^www\./, "");
+  } catch {
+    return null;
   }
-};
+  if (!/^[a-z0-9.-]+$/.test(value) || !value.includes(".")) return null;
+  return value;
+}
 
-export default handler;
+export default withAuth(async ({ req, res, prisma, userId, dbUser }) => {
+  const authId = typeof req.query.auth_id === "string" ? req.query.auth_id : "";
+  if (authId !== userId) {
+    throw new HttpError(403, "Forbidden");
+  }
+
+  if (req.method === "GET") {
+    res.status(200).json(dbUser.blocklist);
+    return;
+  }
+
+  if (req.method === "PUT") {
+    const { blocklist } = blocklistSchema.parse(req.body);
+    const normalized = new Set<string>();
+    for (const raw of blocklist) {
+      const domain = normalizeDomain(raw);
+      if (!domain) throw new HttpError(400, `Invalid domain: ${raw}`);
+      normalized.add(domain);
+    }
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { blocklist: [...normalized] },
+      select: { blocklist: true },
+    });
+    res.status(200).json(updated.blocklist);
+    return;
+  }
+
+  if (req.method === "DELETE") {
+    const item = typeof req.body?.item === "string" ? req.body.item : "";
+    const domain = normalizeDomain(item);
+    if (!domain) throw new HttpError(400, "Invalid domain");
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        blocklist: dbUser.blocklist.filter((entry) => entry !== domain),
+      },
+      select: { blocklist: true },
+    });
+    res.status(200).json(updated.blocklist);
+    return;
+  }
+
+  methodNotAllowed(res, ["GET", "PUT", "DELETE"]);
+});

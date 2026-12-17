@@ -1,0 +1,17 @@
+import { fileURLToPath, URL } from "node:url";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./", import.meta.url)),
+      "cloudflare:workers": fileURLToPath(
+        new URL("./tests/cloudflare-workers-stub.ts", import.meta.url)
+      ),
+    },
+  },
+  test: {
+    environment: "node",
+    include: ["lib/**/*.test.ts", "tests/**/*.test.ts"],
+  },
+});
