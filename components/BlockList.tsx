@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from './AuthContext';
 import { getLocal, setLocal } from '@/lib/storage'
+import { apiFetch } from '@/lib/api-client';
 
 const BlocklistComponent = () => {
     const [blocklist, setBlocklist] = useState<string[]>(JSON.parse(getLocal('blocklist')) as string[]);
@@ -29,7 +30,7 @@ const BlocklistComponent = () => {
 
     const updateBlocklist = async () => {
         try {
-            const response = await fetch(`/api/blocklist/${user?.uid}`, {
+            const response = await apiFetch(`/api/blocklist/${user?.uid}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',

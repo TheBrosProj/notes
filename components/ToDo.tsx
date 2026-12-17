@@ -25,6 +25,7 @@ import { faCheck, faPlus, faRepeat, faTrash } from "@fortawesome/free-solid-svg-
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useAuth } from "./AuthContext";
 import { getLocal, setLocal } from "@/lib/storage";
+import { apiFetch } from "@/lib/api-client";
 import { Todo } from "@/lib/types";
 
 
@@ -45,10 +46,10 @@ const TodoList: React.FC = () => {
 
     const fetchTodos = async () => {
         try {
-            const response = await fetch(`/api/todo/${user?.uid}`);
+            const response = await apiFetch(`/api/todo/${user?.uid}`);
 
             if (response.ok) {
-                const todosData = await response.json();
+                const todosData = (await response.json()) as Todo[];
                 setTodos(todosData);
                 setLocal('todos', todosData);
             } else {
@@ -81,7 +82,7 @@ const TodoList: React.FC = () => {
             const newTempTodo: Todo = { id: 999999, details: input, state: "active", time: Date.now() };
             setTodos((prev) => { return [...prev, newTempTodo] });
             try {
-                const response = await fetch(`/api/todo/${user.uid}`, {
+                const response = await apiFetch(`/api/todo/${user.uid}`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -93,7 +94,7 @@ const TodoList: React.FC = () => {
                 });
 
                 if (response.ok) {
-                    const newTodo = await response.json();
+                    const newTodo = (await response.json()) as Todo;
                     setTodos((prev) => {
                         setLocal('todos', [...prev.filter((t) => t.id !== newTempTodo.id), newTodo]);
                         return [...prev.filter((t) => t.id !== newTempTodo.id), newTodo];
@@ -114,7 +115,7 @@ const TodoList: React.FC = () => {
     const handleDelete = async (todo: Todo) => {
         setTodos(prev => [...prev.filter((t) => t.id !== todo.id)]);
         try {
-            const response = await fetch(`/api/todo/${user?.uid}`, {
+            const response = await apiFetch(`/api/todo/${user?.uid}`, {
                 method: "DELETE",
                 headers: {
                     "Content-Type": "application/json",
@@ -139,7 +140,7 @@ const TodoList: React.FC = () => {
         const updatedTodo: Todo = { ...todo, state: "completed" };
         setTodos([...todos.filter(t => t.id !== todo.id), updatedTodo]);
         try {
-            const response = await fetch(`/api/todo/${user?.uid}`, {
+            const response = await apiFetch(`/api/todo/${user?.uid}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -166,7 +167,7 @@ const TodoList: React.FC = () => {
         const updatedTodo: Todo = { ...todo, state: "active" };
         setTodos([...todos.filter(t => t.id !== todo.id), updatedTodo]);
         try {
-            const response = await fetch(`/api/todo/${user?.uid}`, {
+            const response = await apiFetch(`/api/todo/${user?.uid}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -208,7 +209,7 @@ const TodoList: React.FC = () => {
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={e => {
                             if (e.key === 'Enter') {
-                                handleAddTodo
+                                handleAddTodo();
                             }
                         }}
                         onSubmit={handleAddTodo}

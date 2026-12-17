@@ -1,94 +1,79 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import prisma from '@/lib/prisma'
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireFirebaseUser } from "@/lib/api-auth";
+import { getPrisma } from "@/lib/prisma";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  // auth_id is used as query instead of body for convience in our other projects
-  // where showing we might not even use body for apis. 
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { auth_id } = req.query;
-  // console.log(auth_id ==( req.cookies.auth_id as string));
-  // console.log(auth_id);
-  // console.log(auth_id);
-  // console.log(req.cookies.auth_id as string);
-  // if(auth_id ==( req.cookies.auth_id as string)){
-  //   console.log("failed");
-  //   console.log(req.cookies.auth_id as string);
-  //   res.status(405).end();
-  //   return;
-  // }
-  // get notes
-  if (req.method === 'GET') {
-    try {
-      const notes = await prisma.notes.findMany({
-        where: {
-          user_id: auth_id as string,
-        },
-      });
+  const user = await requireFirebaseUser(req, res, auth_id as string);
+  if (!user) return;
 
-      res.status(200).json(notes);
-    } catch (error) {
-      console.error('Error fetching notes', error);
-      res.status(500).end();
+  const prisma = getPrisma();
+  try {
+    // get notes
+    if (req.method === "GET") {
+      const notes = await prisma.notes.findMany({
+        where: { user_id: user.sub },
+      });
+      return res.status(200).json(notes);
     }
-  }
-  // add new note
-  else if (req.method === 'POST') {
-    const { details, src } = req.body;
-    try {
+
+    // add new note
+    if (req.method === "POST") {
+      const { details, src } = req.body ?? {};
+      if (typeof details !== "string") {
+        return res.status(400).json({ error: "details is required" });
+      }
       const newNote = await prisma.notes.create({
         data: {
-          user_id: auth_id as string,
+          user_id: user.sub,
           details,
-          src,
+          src: typeof src === "string" ? src : null,
         },
       });
-
-      res.status(201).json(newNote);
-    } catch (error) {
-      console.error('Error adding note', error);
-      res.status(500).end();
+      return res.status(201).json(newNote);
     }
-  }
-  // update note
-  else if (req.method === 'PUT') {
-    const { note_id, details, src } = req.body;
-    try {
-      const updatedNote = await prisma.notes.update({
-        where: {
-          id: parseInt(note_id as string),
-        },
-        data: {
-          details,
-          src,
-        },
+
+    // update note
+    if (req.method === "PUT") {
+      const { note_id, details, src } = req.body ?? {};
+      const noteId = parseInt(String(note_id), 10);
+      if (Number.isNaN(noteId) || typeof details !== "string") {
+        return res.status(400).json({ error: "note_id and details are required" });
+      }
+      const result = await prisma.notes.updateMany({
+        where: { id: noteId, user_id: user.sub },
+        data: { details, src: typeof src === "string" ? src : null },
       });
-
-      res.status(200).json(updatedNote);
-    } catch (error) {
-      console.error('Error updating note', error);
-      res.status(500).end();
-    }
-  }
-  // delete note
-  else if (req.method === 'DELETE') {
-    const { note_id } = req.body;
-    try {
-      await prisma.notes.delete({
-        where: {
-          id: parseInt(note_id as string),
-        },
+      if (result.count === 0) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+      const updatedNote = await prisma.notes.findFirst({
+        where: { id: noteId, user_id: user.sub },
       });
-
-      res.status(204).end();
-    } catch (error) {
-      console.error('Error deleting note', error);
-      res.status(500).end();
+      return res.status(200).json(updatedNote);
     }
-  }
-  // bad request
-  else {
-    res.status(405).end();
+
+    // delete note
+    if (req.method === "DELETE") {
+      const { note_id } = req.body ?? {};
+      const noteId = parseInt(String(note_id), 10);
+      if (Number.isNaN(noteId)) {
+        return res.status(400).json({ error: "note_id is required" });
+      }
+      const result = await prisma.notes.deleteMany({
+        where: { id: noteId, user_id: user.sub },
+      });
+      if (result.count === 0) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+      return res.status(204).end();
+    }
+
+    return res.status(405).end();
+  } catch (error) {
+    console.error("Error handling notes", error);
+    return res.status(500).end();
+  } finally {
+    await prisma.$disconnect().catch(() => {});
   }
 }

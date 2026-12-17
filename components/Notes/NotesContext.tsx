@@ -5,6 +5,7 @@
  */
 
 import { getLocal, setLocal } from "@/lib/storage";
+import { apiFetch } from "@/lib/api-client";
 import { Note, emptyNote } from "@/lib/types";
 import { ReactNode, SetStateAction, createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "../AuthContext";
@@ -45,10 +46,10 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
 
     const fetchNotes = async () => {
         try {
-            const response = await fetch(`/api/note/${user?.uid}`);
+            const response = await apiFetch(`/api/note/${user?.uid}`);
 
             if (response.ok) {
-                const notesData = await response.json();
+                const notesData = (await response.json()) as Note[];
                 setNotes(notesData);
                 setLocal('notes', notesData);
             } else {
@@ -69,7 +70,7 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
             const newTempNote: Note = { id: 999999, details: input, src: null };
             setNotes((prev) => { return [...prev, newTempNote] });
             try {
-                const response = await fetch(`/api/note/${user.uid}`, {
+                const response = await apiFetch(`/api/note/${user.uid}`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -81,7 +82,7 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
                 });
 
                 if (response.ok) {
-                    const newNote = await response.json();
+                    const newNote = (await response.json()) as Note;
                     setNotes((prev) => {
                         setLocal('todos', [...prev.filter((t) => t.id !== newTempNote.id), newNote]);
                         return [...prev.filter((n) => n.id !== newTempNote.id), newNote];
@@ -100,7 +101,7 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
     const handleDelete = async (note: Note) => {
         setNotes(prev => [...prev.filter((t) => t.id !== note.id)]);
         try {
-            const response = await fetch(`/api/note/${user?.uid}`, {
+            const response = await apiFetch(`/api/note/${user?.uid}`, {
                 method: "DELETE",
                 headers: {
                     "Content-Type": "application/json",
@@ -127,7 +128,7 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
             );
         });
         try {
-            const response = await fetch(`/api/note/${user?.uid}`, {
+            const response = await apiFetch(`/api/note/${user?.uid}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -140,7 +141,7 @@ const NotesProvider: React.FC<NotesProviderProps> = ({ children }) => {
             });
 
             if (response.ok) {
-                const updatedNote = await response.json();
+                const updatedNote = (await response.json()) as Note;
                 const updatedNotes = notes.map((n) =>
                     n.id === updatedNote.id ? updatedNote : n
                 );

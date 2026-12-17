@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from "react";
+import { apiFetch } from "@/lib/api-client";
 import {
     Box,
     Button,
@@ -19,15 +20,15 @@ const Summarizer: React.FC = () => {
     const [summary, setSummary] = useState<string | null>(null);
 
     const handleSummarize = async (text: string ) => {
-        const response = await fetch("/api/ai/summarize", {
+        const response = await apiFetch("/api/ai/summarize", {
             method: "POST",
             body: JSON.stringify({"text": text}),
             headers: {
                 "Content-Type": "application/json",
             },
         });
-        const data = await response.json();
-        setSummary(data.text);
+        const data = (await response.json()) as { text?: string };
+        setSummary(data.text ?? null);
     }
 
     const handleSubmit = async () => {

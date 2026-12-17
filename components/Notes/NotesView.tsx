@@ -2,10 +2,7 @@ import { Box, Button, Center, FlexProps, Textarea } from "@chakra-ui/react";
 import { useNotes } from "./NotesContext";
 import { useEffect, useState } from "react";
 
-interface NoteViewProps extends FlexProps {
-}
-
-export function NotesView({ ...rest }: NoteViewProps) {
+export function NotesView({ ...rest }: FlexProps) {
     const { currentNote, handleUpdateNote } = useNotes();
     const [value, SetValue] = useState("");
 
