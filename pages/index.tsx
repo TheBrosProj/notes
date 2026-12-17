@@ -1,18 +1,5 @@
-import PomodoroTimer from '@/components/Pomodoro';
-import TodoList from '@/components/ToDo';
-import Notes from '@/components/Notes/Notes';
-import CookieConsentSlide from '@/components/CookieConsent';
+import { FocusView } from "@/components/focus/focus-view";
 
-export default function Home() {
-
-  // where magic happens
-
-  return (
-    <>
-        <CookieConsentSlide />
-        <PomodoroTimer />
-        <TodoList />
-        <Notes />
-    </>
-  )
+export default function FocusPage() {
+  return <FocusView />;
 }

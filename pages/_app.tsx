@@ -1,27 +1,50 @@
-import { AppProvider } from '@/components/AppContext'
-import { AuthProvider } from '@/components/AuthContext'
-import LoadPage from '@/components/LoadPage'
-import Navbar from '@/components/Navbar'
-import { NotesProvider } from '@/components/Notes/NotesContext'
-import '@/styles/globals.css'
-import { ChakraProvider, ColorModeScript } from '@chakra-ui/react'
-import type { AppProps } from 'next/app'
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@/styles/globals.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { AppProps } from "next/app";
+import { ThemeProvider } from "next-themes";
+import { useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { AuthProvider } from "@/components/providers/auth-provider";
+import { TimerProvider } from "@/components/providers/timer-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export default function App({ Component, pageProps }: AppProps) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      })
+  );
+
   return (
-    <ChakraProvider>
-      <LoadPage>
-        <ColorModeScript initialColorMode={"dark"} />
-        <AppProvider>
-          <AuthProvider>
-            <title>Notes</title>
-            <Navbar />
-            <NotesProvider>
-              <Component {...pageProps} />
-            </NotesProvider>
-          </AuthProvider>
-        </AppProvider>
-      </LoadPage>
-    </ChakraProvider>
-  )
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+      storageKey="theme"
+    >
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <TimerProvider>
+            <TooltipProvider>
+              <AppShell>
+                <Component {...pageProps} />
+              </AppShell>
+              <Toaster position="bottom-right" />
+            </TooltipProvider>
+          </TimerProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
 }
