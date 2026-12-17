@@ -19,7 +19,7 @@ Live at https://prod.nandanvarma.com.
 pnpm install
 cp .env.example .env.local   # fill in NEXT_PUBLIC_FIREBASE_* client config
 cp .dev.vars.example .dev.vars   # set OPENAI_API_KEY for local Worker dev
-pnpm dev:vinext               # http://localhost:3001
+pnpm dev               # http://localhost:3001
 ```
 
 For local database access, set `HYPERDRIVE_DEV_CONNECTION_STRING` to a local/dev Postgres URL before starting
@@ -54,9 +54,9 @@ from the verified `sub`, and scopes every note/todo/blocklist/ping query to that
 ## Scripts
 
 ```bash
-pnpm dev:vinext    # Local Worker dev server (port 3001)
-pnpm build:vinext  # Generate Prisma client + build the Worker
-pnpm start:vinext  # Preview the built Worker locally
+pnpm dev    # Local Worker dev server (port 3001)
+pnpm build  # Generate Prisma client + build the Worker
+pnpm start  # Preview the built Worker locally
 pnpm typecheck     # Prisma generate + cf workers types + vinext typegen + tsc
 pnpm lint          # ESLint
 ```
