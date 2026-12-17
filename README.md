@@ -1,81 +1,69 @@
+# Notes — Productivity App
 
-An application to gather thoughts and work on them
+An application to gather thoughts and work on them: Pomodoro timer, todo list, notes, and AI summarization.
 
-## Features
+Live at https://prod.nandanvarma.com.
 
-- Pomodoro Timer
-- TODO list
-- Notes
-- Slick UI
-- AI (of course its 2024 what do you expect)
+## Stack
 
-## TODO
-- Implement AI tools to common note taking scenarios like summarization and referencing
-
-## Tools 
-- [x] Pomodoro Timer
-- [x] Notes
-- [x] Todo  
-- [x] save projects to DB (PostgreSQL)
-- [x] Text summarization  
-- [ ] Extension to hyperlinks (beta)
-- [ ] Search, Content, YT video summarizer (alpha)
-
-## Screenshots
-### Website at https://prod.nandanvarma.com
-![Website](screenshots/homepage.png)
-### deployment and testing at https://vercel.app
-![deployment](screenshots/deployment.png)
-### database at https://console.neon.tech
-![database](screenshots/database.png)
-### authentication
-![authentication](screenshots/authentication.png)
-### AI tools at https://platform.openai.com
-![AI](screenshots/AI.png)
-
-## views
-- home (/)
-- about (/about)
-- notes (/notes)
-- beta (/beta)
-- profile (/profile)
-- notes with id (/auth_id/id) [ protected ]
-
+- **Framework**: [vinext](https://github.com/cloudflare/vinext) on [Vite](https://vite.dev) (Next.js Pages Router–compatible, deployed as a Cloudflare Worker)
+- **UI**: React 19, Chakra UI 2, Tailwind CSS 3
+- **Auth**: Firebase Auth (client SDK, modular v12); API routes verify Firebase ID tokens with `jose` against Google's JWKS
+- **Database**: Neon Postgres via Cloudflare Hyperdrive + Prisma ORM 7 (`@prisma/adapter-pg` + `pg`, no Rust query engine in the Worker)
+- **AI**: OpenAI SDK (summarization route)
+- **Tooling**: TypeScript, ESLint (flat config)
 
 ## Getting Started
 
-Install dependencies
-
 ```bash
 pnpm install
+cp .env.example .env.local   # fill in NEXT_PUBLIC_FIREBASE_* client config
+cp .dev.vars.example .dev.vars   # set OPENAI_API_KEY for local Worker dev
+pnpm dev:vinext               # http://localhost:3001
 ```
 
-First, run the development server:
+For local database access, set `HYPERDRIVE_DEV_CONNECTION_STRING` to a local/dev Postgres URL before starting
+(otherwise the Hyperdrive dev binding defaults to `postgres://postgres:postgres@localhost:5432/notes`).
+
+## Environment & Worker bindings
+
+Build-time public Firebase config (inlined into the app; see `.env.example`):
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` (also used to verify ID tokens server-side)
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+Cloudflare Worker bindings declared in `cloudflare.config.ts`:
+
+- `HYPERDRIVE` — Hyperdrive configuration `438cf151cea04a84b3b5d1e6af04a2fa`
+- `OPENAI_API_KEY` — secret
+
+`DATABASE_URL` is **not** used by the Worker at runtime. It is only needed for Prisma CLI operations (for example
+`prisma migrate`/`prisma db push`) against Neon; the existing schema in `prisma/schema.prisma` is unchanged and
+must not be pushed without review.
+
+## API authentication
+
+All `/api/*` routes require a Firebase ID token in `Authorization: Bearer <token>`. The server verifies the token
+signature, issuer, audience, and expiry against Google's securetoken JWKS (no firebase-admin), derives the user ID
+from the verified `sub`, and scopes every note/todo/blocklist/ping query to that user.
+
+## Scripts
 
 ```bash
-pnpm dev
+pnpm dev:vinext    # Local Worker dev server (port 3001)
+pnpm build:vinext  # Generate Prisma client + build the Worker
+pnpm start:vinext  # Preview the built Worker locally
+pnpm typecheck     # Prisma generate + cf workers types + vinext typegen + tsc
+pnpm lint          # ESLint
 ```
 
-## What I learnt
+## Deploy
 
-- UI design
-- Multi Platform support
-- API design
-- SQL Database with upgradability in mind
-- AI assistants
-
-chrome extension built for this at https://github.com/TheBrosProj/extension to handle note addition with from right click context menu in browser.
-
-### Note: 
-
-previously hosted at https://github.com/TheBrosProj/frontend but archived as project differed from its original goal as stack changed from JS to TS; previously unstable Nextjs AppDir to Nextjs Pages router and removed [tauri](https://tauri.app) web application feature as it is not feature complete
-
-
-## Built with
-
-- [Next.js](https://nextjs.org) for webpages and apis
-- [chakra-ui](https://chakra-ui.com)
-- Webpage and apis deployed on [Vercel](https://vercel.com)
-- Postgresql Database Deployed on [neon.tech](https://neon.tech/)
-- Authentication using [Google Firebase](https://console.firebase.google.com)
-- AI assistants hosted at [OpenAI](https://openai.com)
+```bash
+pnpm exec cf auth login
+pnpm exec cf deploy
+```

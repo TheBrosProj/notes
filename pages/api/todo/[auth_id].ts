@@ -1,83 +1,79 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import prisma from '@/lib/prisma'
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireFirebaseUser } from "@/lib/api-auth";
+import { getPrisma } from "@/lib/prisma";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  // auth_id is used as query instead of body for convience in our other projects
-  // where showing we might not even use body for apis. 
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { auth_id } = req.query;
-// get todos
-  if (req.method === 'GET') {
-    try {
-      const todos = await prisma.todos.findMany({
-        where: {
-          user_id: auth_id as string,
-        },
-      });
+  const user = await requireFirebaseUser(req, res, auth_id as string);
+  if (!user) return;
 
-      res.status(200).json(todos);
-    } catch (error) {
-      console.error('Error fetching todos', error);
-      res.status(500).end();
+  const prisma = getPrisma();
+  try {
+    // get todos
+    if (req.method === "GET") {
+      const todos = await prisma.todos.findMany({
+        where: { user_id: user.sub },
+      });
+      return res.status(200).json(todos);
     }
-  } 
-  // create todo
-  else if (req.method === 'POST') {
-    const { details, state } = req.body;
-    try {
+
+    // create todo
+    if (req.method === "POST") {
+      const { details, state } = req.body ?? {};
+      if (typeof details !== "string") {
+        return res.status(400).json({ error: "details is required" });
+      }
       const newTodo = await prisma.todos.create({
         data: {
-          user_id: auth_id as string,
+          user_id: user.sub,
           details,
-          state,
+          state: typeof state === "string" ? state : null,
         },
       });
-
-      res.status(201).json(newTodo);
-    } catch (error) {
-      console.error('Error adding todo', error);
-      res.status(500).end();
+      return res.status(201).json(newTodo);
     }
-  }
-  // delete todo
-  else if (req.method === 'DELETE') {
-    const { todo_id } = req.body;
-    try {
-      await prisma.todos.delete({
-        where: {
-          id: parseInt(todo_id as string),
-        },
+
+    // delete todo
+    if (req.method === "DELETE") {
+      const { todo_id } = req.body ?? {};
+      const todoId = parseInt(String(todo_id), 10);
+      if (Number.isNaN(todoId)) {
+        return res.status(400).json({ error: "todo_id is required" });
+      }
+      const result = await prisma.todos.deleteMany({
+        where: { id: todoId, user_id: user.sub },
       });
-
-      res.status(204).end();
-    } catch (error) {
-      console.error('Error deleting todo', error);
-      res.status(500).end();
+      if (result.count === 0) {
+        return res.status(404).json({ error: "Todo not found" });
+      }
+      return res.status(204).end();
     }
-  } 
-  // update todo state
-  else if (req.method === 'PUT') {
-    const { todo_id, state } = req.body;
-    try {
-      const updatedTodo = await prisma.todos.update({
-        where: {
-          id: parseInt(todo_id as string),
-        },
-        data: {
-          state,
-        },
+
+    // update todo state
+    if (req.method === "PUT") {
+      const { todo_id, state } = req.body ?? {};
+      const todoId = parseInt(String(todo_id), 10);
+      if (Number.isNaN(todoId) || typeof state !== "string") {
+        return res.status(400).json({ error: "todo_id and state are required" });
+      }
+      const result = await prisma.todos.updateMany({
+        where: { id: todoId, user_id: user.sub },
+        data: { state },
       });
-
-      res.status(200).json(updatedTodo);
-    } catch (error) {
-      console.error('Error updating todo', error);
-      res.status(500).end();
+      if (result.count === 0) {
+        return res.status(404).json({ error: "Todo not found" });
+      }
+      const updatedTodo = await prisma.todos.findFirst({
+        where: { id: todoId, user_id: user.sub },
+      });
+      return res.status(200).json(updatedTodo);
     }
-  }
-  // bad request
-  else {
-    res.status(405).end();
+
+    return res.status(405).end();
+  } catch (error) {
+    console.error("Error handling todos", error);
+    return res.status(500).end();
+  } finally {
+    await prisma.$disconnect().catch(() => {});
   }
 }

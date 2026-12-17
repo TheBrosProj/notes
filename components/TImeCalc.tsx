@@ -4,7 +4,7 @@ interface TimeAgoProps {
   timestamp: string;
 }
 
-export function TimeAgo(props: TimeAgoProps): JSX.Element {
+export function TimeAgo(props: TimeAgoProps): React.JSX.Element {
   const [timeAgo, setTimeAgo] = useState<string>('');
 
   useEffect(() => {

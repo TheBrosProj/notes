@@ -1,5 +1,6 @@
 import { Box, Flex, Avatar, Button, Image, Menu, MenuButton, MenuList, MenuItem, useMediaQuery, useColorMode, IconButton } from '@chakra-ui/react';
 import Link from 'next/link';
+import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleDown, faMoon, faSun } from '@fortawesome/free-solid-svg-icons';
@@ -31,7 +32,7 @@ export default function Navbar() {
                         {user ? (
                             <>
                                 <MenuItem aria-label='profile' onClick={() => router.push("/profile")}>Account</MenuItem>
-                                <MenuItem aria-label='log out' onClick={() => { auth.signOut(); router.push("/"); }}>Log Out</MenuItem>
+                                <MenuItem aria-label='log out' onClick={() => { signOut(auth); router.push("/"); }}>Log Out</MenuItem>
                             </>
                         ) : (
                             <>
@@ -69,7 +70,7 @@ export default function Navbar() {
                                 <Box mr={2}>{user.email}</Box>
                                 </Link>
                             )} */}
-                            <Button aria-label='log out' onClick={() => auth.signOut()}>Log Out</Button>
+                            <Button aria-label='log out' onClick={() => signOut(auth)}>Log Out</Button>
                         </Flex>
                     ) : (
                         <Flex justify={'space-evenly'} gap={'2'}>

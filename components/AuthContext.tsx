@@ -3,7 +3,9 @@
 */
 
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import { auth,firebaseUser } from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, type firebaseUser } from '@/lib/firebase';
+import { apiFetch } from '@/lib/api-client';
 import { setCookies } from '@/lib/storage';
 
 interface data {
@@ -39,7 +41,7 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const triggerPing = async () => {
         if (user != null) {
             try {
-                const response = await fetch(`/api/ping/${user.uid}`);
+                const response = await apiFetch(`/api/ping/${user.uid}`);
 
                 if (response.ok) {
                     const pingData = await response.json();
@@ -50,13 +52,12 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 }
             } catch (error) {
                 console.log(error);
-            } finally {
             }
         }
     };
 
     useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(u => {
+        const unsubscribe = onAuthStateChanged(auth, u => {
             if (u) {
                 setUser(u);
             } else {

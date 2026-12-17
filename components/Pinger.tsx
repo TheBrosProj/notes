@@ -2,11 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 
 
-interface TimeAgoProps {
-    //   timestamp: string;
-}
-
-export function Pinger(props: TimeAgoProps): JSX.Element {
+export function Pinger(): React.JSX.Element {
     const { ping } = useAuth();
 
     const [timeAgo, setTimeAgo] = useState<string>('');

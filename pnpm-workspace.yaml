@@ -1,0 +1,13 @@
+packages:
+  - .
+
+allowBuilds:
+  "@firebase/util": true
+  "@prisma/engines": false
+  esbuild: true
+  prisma: false
+  protobufjs: false
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - openai@7.77.0

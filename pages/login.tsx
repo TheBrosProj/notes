@@ -15,7 +15,8 @@ import {
     Button,
     Center,
 } from '@chakra-ui/react';
-import { GoogleProvider, auth, firebaseUser } from '@/lib/firebase';
+import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { GoogleProvider, auth, type firebaseUser } from '@/lib/firebase';
 
 const Login: React.FC = () => {
     const router = useRouter();
@@ -28,7 +29,7 @@ const Login: React.FC = () => {
         e.preventDefault();
         setIsLoading(true);
         try {
-            await auth.signInWithEmailAndPassword(email, password);
+            await signInWithEmailAndPassword(auth, email, password);
             router.push('/');
         } catch (error) {
             toast({
@@ -44,7 +45,7 @@ const Login: React.FC = () => {
     const handleGoogleSignIn = async ()=>{
         setIsLoading(true);
         try{
-            const res = await auth.signInWithPopup(GoogleProvider);
+            const res = await signInWithPopup(auth, GoogleProvider);
             handlePostSignUp(res.user);
         }catch(error){
             console.error(error);
@@ -61,12 +62,14 @@ const Login: React.FC = () => {
 
             if (user?.uid) {
                 // Call the API route to create a user using the fetch API
+                const token = await user.getIdToken();
                 await fetch('/api/createUser', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + token,
                     },
-                    body: JSON.stringify({ user: { email: user.email, uid: user.uid } })
+                    body: JSON.stringify({}),
                 });
             }
             router.push('/');
