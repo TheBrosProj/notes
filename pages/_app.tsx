@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Head from "next/head";
 import type { AppProps } from "next/app";
 import { ThemeProvider } from "next-themes";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { TimerProvider } from "@/components/providers/timer-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps, router }: AppProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -37,6 +38,11 @@ export default function App({ Component, pageProps }: AppProps) {
         <AuthProvider>
           <TimerProvider>
             <TooltipProvider>
+              {router.pathname !== "/" && (
+                <Head>
+                  <meta name="robots" content="noindex" />
+                </Head>
+              )}
               <AppShell>
                 <Component {...pageProps} />
               </AppShell>

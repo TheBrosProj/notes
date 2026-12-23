@@ -228,6 +228,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <UserMenu />
           </div>
+          <a
+            href="https://www.nandan.fyi/projects/productivity"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block px-1 pt-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            by Nandan Varma
+          </a>
         </div>
       </aside>
 

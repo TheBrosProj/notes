@@ -302,6 +302,16 @@ export function AuthScreen() {
           <p className="text-center text-xs text-muted-foreground">
             Your notes and tasks are private to your account.
           </p>
+          <p className="text-center text-xs text-muted-foreground">
+            <a
+              href="https://www.nandan.fyi/projects/productivity"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              by Nandan Varma
+            </a>
+          </p>
         </div>
       </section>
     </div>

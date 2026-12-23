@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /tasks
+Disallow: /notes
+Disallow: /settings
+Disallow: /api/
+
+Sitemap: https://prod.nandanvarma.com/sitemap.xml
